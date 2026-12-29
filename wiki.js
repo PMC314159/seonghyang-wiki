@@ -5,11 +5,11 @@ export function sample() {
     version: 1,
     title: '성향 소개 위키',
     pages: [
-      { id: 'main', name: 'Main', title: '성향 소개', body: '안녕하세요. 교류 방식과 좋아하는 것들을 정리해 두었어요.\n\n## 기본 성향\n마음과 멘션으로 천천히 교류하는 편이에요. 자세한 소개는 [[Info]]에 있어요.\n\n## 교류 전 확인\n피하고 싶은 소재나 교류 방식은 [[NG]]에 적어 두었어요.\n\n## 관심사\n드림 이야기는 [[Dreams]], 보고 있는 작품은 [[List]]에 정리해요.' },
-      { id: 'info', name: 'Info', title: '기본 성향', facts: '호칭 | 이름\n교류 | 마음, 멘션\n주로 접속하는 시간 | 저녁', body: '## 교류\n마음과 멘션으로 천천히 교류하는 편이에요.\n\n## 이야기\n좋아하는 장르와 캐릭터 이야기를 자주 해요.' },
-      { id: 'ng', name: 'NG', title: '피하고 싶은 것', body: '- 캐릭터와 오너를 동일시하는 말\n- 사전 합의 없이 민감한 소재를 보내는 일' },
-      { id: 'dreams', name: 'Dreams', title: '드림', body: '드림주, 상대 캐릭터, 관계를 자유롭게 소개해 주세요.' },
-      { id: 'list', name: 'List', title: '작품 목록', body: '## 보고 있는 작품\n- 작품 이름\n\n## 볼 예정인 작품\n- 작품 이름' },
+      { id: 'main', name: 'Main', body: '간단한 계정 소개를 적어주세요.' },
+      { id: 'info', name: 'Info', title: '소개', facts: '호칭 | 이름\n교류 | 마음, 멘션', body: '## 계정 소개\n여기에 계정을 소개하는 말을 적어주세요.\n\n## 성향\n여기에 성향을 적어주세요.' },
+      { id: 'ng', name: 'NG', body: '이곳에 NG 사항을 적어주세요.' },
+      { id: 'dreams', name: 'Dreams', title: '드림', body: 'OC나 드림, 최애를 적을 수 있어요.' },
+      { id: 'list', name: 'List', title: '작품 목록', body: '장르나 배려 리스트를 적을 수 있어요.' },
     ],
   });
 }

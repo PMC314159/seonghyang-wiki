@@ -1,4 +1,4 @@
-import { buildWiki, exportHTML, normalize, pageLimit, pageName, safeImageUrl, sample } from './wiki.js?v=2';
+import { buildWiki, exportHTML, normalize, pageLimit, pageName, safeImageUrl, sample } from './wiki.js?v=3';
 
 const key = 'mint-profile:wiki-draft:v1';
 const get = (id) => document.getElementById(id);
