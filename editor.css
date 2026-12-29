@@ -62,9 +62,23 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .editor textarea { resize: vertical; min-height: 98px; line-height: 1.6; }
 .editor input::placeholder { color: #5b6980; }
 .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 20px 0 7px; }
-.section-heading h3 { margin: 0; font-size: .78rem; }
 .section-heading label { margin: 0; }
 .section-heading button { padding: 4px 8px; }
+.editor-fold { position: relative; border-top: 1px solid #e0e6ef; margin-top: 13px; }
+.editor-fold > summary { cursor: pointer; padding: 10px 0; font-size: .8rem; font-weight: 700; overflow-wrap: anywhere; }
+#document-list > summary { padding-right: 66px; }
+#add { position: absolute; right: 0; top: 5px; }
+.theme-fields { display: grid; gap: 3px; margin-bottom: 8px; }
+.editor .theme-color {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  margin: 0;
+  font-weight: 500;
+}
+.editor .theme-color input { width: 40px; height: 28px; padding: 2px 3px; cursor: pointer; }
 .page-list { display: grid; gap: 2px; max-height: 220px; overflow: auto; scrollbar-width: thin; }
 .page-row {
   display: grid;
@@ -82,7 +96,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .page-list .pick span:last-child { overflow: hidden; text-overflow: ellipsis; }
 .page-list .move { min-width: 25px; border-color: transparent; }
 .page-list .move:not(:disabled):hover { background: #e4ecf8; }
-.page-fields { border-top: 1px solid #e0e6ef; margin-top: 14px; padding-top: 13px; }
+.page-fields { padding-top: 3px; }
 .page-fields > input + label { margin-top: 11px; }
 .page-fields .section-heading { margin-top: 12px; }
 #format { font-size: .72rem; line-height: 1.8; background: #eef2f8; padding: 6px 8px; border-radius: 5px; margin-bottom: 7px; }

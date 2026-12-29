@@ -1,8 +1,12 @@
-import { buildWiki, exportHTML, normalize, pageLimit, pageName, safeImageUrl, sample } from './wiki.js?v=3';
+import {
+  applyTheme, buildWiki, exportHTML, normalize, normalizeTheme, pageLimit, pageName,
+  refreshSampleCopy, safeImageUrl, sample, themeColors,
+} from './wiki.js?v=4';
 
 const key = 'mint-profile:wiki-draft:v1';
 const get = (id) => document.getElementById(id);
 const preview = get('preview');
+const stage = preview.parentElement;
 const pageList = get('pages');
 const message = get('message');
 const dialog = get('publish-dialog');
@@ -13,7 +17,7 @@ let config = sample();
 let active;
 let noticeTimer;
 
-const cssAsset = fetch(new URL('./wiki.css?v=2', import.meta.url)).then((response) => {
+const cssAsset = fetch(new URL('./wiki.css?v=4', import.meta.url)).then((response) => {
   if (!response.ok) throw new Error('스타일 파일을 불러오지 못했어요.');
   return response.text();
 }).catch(() => '');
@@ -48,6 +52,7 @@ function renderPreview(reveal = false, focusTab = false) {
   const top = previous?.scrollTop || 0;
   const left = previous?.scrollLeft || 0;
   preview.replaceChildren(buildWiki(config, active));
+  stage.style.backgroundColor = config.theme.background;
   const tabs = preview.querySelector('.wiki-pages-list');
   tabs.scrollTop = top;
   tabs.scrollLeft = left;
@@ -98,6 +103,7 @@ function renderList() {
     return row;
   });
   pageList.replaceChildren(...rows);
+  get('selected-document').textContent = pageName(selectedPage());
   pageList.scrollTop = top;
   get('remove').disabled = config.pages.length === 1;
   get('add').disabled = config.pages.length >= pageLimit;
@@ -123,13 +129,47 @@ function select(id, focusList = false, focusTab = false) {
   const page = config.pages.find((item) => item.id === id);
   if (!page) return;
   active = id;
+  if (focusList || focusTab) get('document-editor').open = true;
   for (const [property, id] of Object.entries(fields)) get(id).value = page[property];
   get('facts-panel').open = page.id === 'info' || Boolean(page.facts);
   renderImageFields();
   renderList();
   renderPreview(true, focusTab);
-  if (focusList) pageList.querySelector('[aria-current]').focus();
+  if (focusList && get('document-list').open) pageList.querySelector('[aria-current]').focus();
 }
+
+const themeInputs = Object.entries(themeColors).map(([key, { label: name }]) => {
+  const row = document.createElement('label');
+  row.className = 'theme-color';
+  const label = document.createElement('span');
+  label.textContent = name;
+  const input = document.createElement('input');
+  input.type = 'color';
+  input.addEventListener('input', () => {
+    config.theme[key] = input.value;
+    renderPreviewColors();
+  });
+  input.addEventListener('change', persist);
+  row.append(label, input);
+  get('theme-fields').append(row);
+  return [key, input];
+});
+
+function renderThemeFields() {
+  for (const [key, input] of themeInputs) input.value = config.theme[key];
+}
+
+function renderPreviewColors() {
+  stage.style.backgroundColor = config.theme.background;
+  applyTheme(preview.querySelector('.wiki'), config.theme);
+}
+
+get('theme-reset').onclick = () => {
+  config.theme = normalizeTheme();
+  renderThemeFields();
+  persist();
+  renderPreviewColors();
+};
 
 get('site-title').oninput = (event) => {
   config.title = event.currentTarget.value;
@@ -288,10 +328,11 @@ get('import').onchange = async (event) => {
     const [file] = input.files;
     if (!file) return;
     if (file.size > 12_000_000) throw new Error('12MB 이하의 작업 파일을 선택해 주세요.');
-    const next = normalize(JSON.parse(await file.text()));
+    const next = refreshSampleCopy(normalize(JSON.parse(await file.text())));
     if (!confirm('현재 작업을 불러온 파일의 내용으로 바꿀까요?')) return;
     config = next;
     get('site-title').value = config.title;
+    renderThemeFields();
     persist();
     select(config.pages[0].id);
     notice('작업을 불러왔어요.');
@@ -362,9 +403,10 @@ siteAssets.then((assets) => { ready = assets; });
 
 try {
   const saved = localStorage.getItem(key);
-  if (saved) config = normalize(JSON.parse(saved));
+  if (saved) config = refreshSampleCopy(normalize(JSON.parse(saved)));
 } catch {
   notice('저장한 작업을 불러오지 못했어요. 작업 파일이 있다면 다시 열어 주세요.');
 }
 get('site-title').value = config.title;
+renderThemeFields();
 select(config.pages[0].id);

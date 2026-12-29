@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>성향글 위키 메이커</title>
   <meta name="description" content="문서 목록과 목차가 있는 성향 소개 위키를 편집하고 나루에 발행하세요.">
-  <link rel="stylesheet" href="wiki.css?v=2">
-  <link rel="stylesheet" href="editor.css?v=2">
-  <script type="module" src="editor.js?v=3"></script>
+  <link rel="stylesheet" href="wiki.css?v=4">
+  <link rel="stylesheet" href="editor.css?v=4">
+  <script type="module" src="editor.js?v=4"></script>
 </head>
 <body>
   <header class="toolbar">
@@ -29,54 +29,62 @@
       <h2 id="editor-title">편집</h2>
       <label for="site-title">사이트 이름</label>
       <input id="site-title" maxlength="70">
-      <div class="section-heading">
-        <h3>문서</h3>
+      <details class="editor-fold" id="theme-panel">
+        <summary>사이트 색상</summary>
+        <div class="theme-fields" id="theme-fields"></div>
+        <button type="button" id="theme-reset">기본 색으로</button>
+      </details>
+      <details class="editor-fold" id="document-list" open>
+        <summary>문서 목록</summary>
         <button type="button" id="add">+ 추가</button>
-      </div>
-      <div id="pages" class="page-list"></div>
-      <div class="page-fields">
-        <label for="page-name">문서 목록에 표시할 이름</label>
-        <input id="page-name" maxlength="35">
-        <label for="article-title">본문 제목</label>
-        <input id="article-title" maxlength="100" placeholder="비워 두면 문서 이름을 사용해요">
-        <div class="section-heading">
-          <label for="body">본문</label>
-          <button type="button" id="format-help" aria-controls="format" aria-expanded="false">문법 도움말</button>
-        </div>
-        <div id="format" hidden>
-          <code>## 소제목</code> <code>### 하위 제목</code><br>
-          <code>**굵게**</code> <code>- 목록</code> <code>[[NG]]</code><br>
-          <code>[링크](https://…)</code>
-        </div>
-        <textarea id="body" rows="8" maxlength="30000" spellcheck="false"></textarea>
-        <div class="image-fields">
-          <label for="image-layout">사진 배치</label>
-          <select id="image-layout">
-            <option value="">사진 없음</option>
-            <option value="cover">메인 이미지</option>
-            <option value="profile">프로필 사진</option>
-          </select>
-          <div id="image-options" hidden>
-            <label for="image-url">이미지 주소</label>
-            <input id="image-url" type="url" maxlength="2000" placeholder="https://…">
-            <label for="image-alt">이미지 설명</label>
-            <input id="image-alt" maxlength="150" placeholder="사진을 볼 수 없을 때 표시돼요">
-            <div class="image-actions">
-              <button type="button" id="upload-image">사진 파일 선택</button>
-              <input id="image-file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
-              <button type="button" id="clear-image">사진 빼기</button>
-            </div>
-            <p id="image-state" aria-live="polite" hidden></p>
+        <div id="pages" class="page-list"></div>
+      </details>
+      <details class="editor-fold" id="document-editor" open>
+        <summary><span id="selected-document"></span> 편집</summary>
+        <div class="page-fields">
+          <label for="page-name">문서 목록에 표시할 이름</label>
+          <input id="page-name" maxlength="35">
+          <label for="article-title">본문 제목</label>
+          <input id="article-title" maxlength="100" placeholder="비워 두면 문서 이름을 사용해요">
+          <div class="section-heading">
+            <label for="body">본문</label>
+            <button type="button" id="format-help" aria-controls="format" aria-expanded="false">문법 도움말</button>
           </div>
+          <div id="format" hidden>
+            <code>## 소제목</code> <code>### 하위 제목</code><br>
+            <code>**굵게**</code> <code>- 목록</code> <code>[[NG]]</code><br>
+            <code>[링크](https://…)</code>
+          </div>
+          <textarea id="body" rows="8" maxlength="30000" spellcheck="false"></textarea>
+          <div class="image-fields">
+            <label for="image-layout">사진 배치</label>
+            <select id="image-layout">
+              <option value="">사진 없음</option>
+              <option value="cover">메인 이미지</option>
+              <option value="profile">프로필 사진</option>
+            </select>
+            <div id="image-options" hidden>
+              <label for="image-url">이미지 주소</label>
+              <input id="image-url" type="url" maxlength="2000" placeholder="https://…">
+              <label for="image-alt">이미지 설명</label>
+              <input id="image-alt" maxlength="150" placeholder="사진을 볼 수 없을 때 표시돼요">
+              <div class="image-actions">
+                <button type="button" id="upload-image">사진 파일 선택</button>
+                <input id="image-file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+                <button type="button" id="clear-image">사진 빼기</button>
+              </div>
+              <p id="image-state" aria-live="polite" hidden></p>
+            </div>
+          </div>
+          <details id="facts-panel">
+            <summary>기본 정보 상자</summary>
+            <label for="facts">정보 항목</label>
+            <textarea id="facts" rows="3" maxlength="2500" spellcheck="false" placeholder="호칭 | 이름" aria-describedby="facts-help"></textarea>
+            <p id="facts-help">한 줄에 하나씩 ‘항목 | 내용’으로 적어요.</p>
+          </details>
+          <button type="button" id="remove" class="danger">문서 삭제</button>
         </div>
-        <details id="facts-panel">
-          <summary>기본 정보 상자</summary>
-          <label for="facts">정보 항목</label>
-          <textarea id="facts" rows="3" maxlength="2500" spellcheck="false" placeholder="호칭 | 이름" aria-describedby="facts-help"></textarea>
-          <p id="facts-help">한 줄에 하나씩 ‘항목 | 내용’으로 적어요.</p>
-        </details>
-        <button type="button" id="remove" class="danger">문서 삭제</button>
-      </div>
+      </details>
     </section>
     <section class="preview" aria-labelledby="preview-title">
       <div class="preview-bar">

@@ -1,4 +1,29 @@
 export const pageLimit = 50;
+export const themeColors = {
+  background: { label: '바깥 배경', value: '#f3f5f9' },
+  header: { label: '상단 제목 바', value: '#273d5a' },
+  paper: { label: '본문 배경', value: '#ffffff' },
+  panel: { label: '문서 목록·목차 배경', value: '#f7f9fc' },
+  text: { label: '글자', value: '#232b3a' },
+  accent: { label: '링크·강조', value: '#234c95' },
+  border: { label: '테두리', value: '#d6dde8' },
+};
+
+export function normalizeTheme(theme) {
+  return Object.fromEntries(Object.entries(themeColors).map(([key, { value }]) => {
+    const color = theme?.[key];
+    return [key, typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color) ? color.toLowerCase() : value];
+  }));
+}
+
+function headerTextFor(color) {
+  const rgb = color.slice(1).match(/../g).map((part) => parseInt(part, 16) / 255);
+  const [red, green, blue] = rgb.map((channel) =>
+    channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4
+  );
+  const luminance = .2126 * red + .7152 * green + .0722 * blue;
+  return luminance > .179 ? '#000000' : '#ffffff';
+}
 
 export function sample() {
   return normalize({
@@ -12,6 +37,38 @@ export function sample() {
       { id: 'list', name: 'List', title: '작품 목록', body: '장르나 배려 리스트를 적을 수 있어요.' },
     ],
   });
+}
+
+export function refreshSampleCopy(draft) {
+  const previous = {
+    main: {
+      title: ['나의 성향글', '성향 소개'],
+      body: [
+        '안녕하세요. 제 성향과 좋아하는 것들을 정리해 두었어요.\n\n## 먼저 읽어 주세요\n- 기본 성향과 교류 방식은 [[Info]]에 적어 두었어요.\n- 불편한 소재와 피하고 싶은 교류 방식은 [[NG]]에서 확인해 주세요.',
+        '안녕하세요. 교류 방식과 좋아하는 것들을 정리해 두었어요.\n\n## 기본 성향\n마음과 멘션으로 천천히 교류하는 편이에요. 자세한 소개는 [[Info]]에 있어요.\n\n## 교류 전 확인\n피하고 싶은 소재나 교류 방식은 [[NG]]에 적어 두었어요.\n\n## 관심사\n드림 이야기는 [[Dreams]], 보고 있는 작품은 [[List]]에 정리해요.',
+      ],
+    },
+    info: {
+      title: ['기본 성향'],
+      body: ['## 교류\n마음과 멘션으로 천천히 교류하는 편이에요.\n\n## 이야기\n좋아하는 장르와 캐릭터 이야기를 자주 해요.'],
+      facts: ['호칭 | 이름\n교류 | 마음, 멘션\n주로 접속하는 시간 | 저녁'],
+    },
+    ng: {
+      title: ['피하고 싶은 것'],
+      body: ['- 캐릭터와 오너를 동일시하는 말\n- 사전 합의 없이 민감한 소재를 보내는 일'],
+    },
+    dreams: { body: ['드림주, 상대 캐릭터, 관계를 자유롭게 소개해 주세요.'] },
+    list: { body: ['## 보고 있는 작품\n- 작품 이름\n\n## 볼 예정인 작품\n- 작품 이름'] },
+  };
+  const samples = sample().pages;
+  for (const page of draft.pages) {
+    const current = samples.find(({ id }) => page.id === id);
+    if (!current) continue;
+    for (const [field, oldValues] of Object.entries(previous[page.id])) {
+      if (oldValues.includes(page[field])) page[field] = current[field];
+    }
+  }
+  return draft;
 }
 
 export function safeImageUrl(input) {
@@ -54,7 +111,7 @@ export function normalize(data) {
       facts: limit(page.facts, 2500), image: normalizeImage(page),
     };
   });
-  return { version: 1, title: limit(data.title, 70), pages };
+  return { version: 1, title: limit(data.title, 70), theme: normalizeTheme(data.theme), pages };
 }
 
 export function pageName(page) {
@@ -203,6 +260,7 @@ function wikiInfobox(page, photo, pages) {
 export function buildWiki(config, active, includeAll = false) {
   const shell = element('div', 'wiki-shell');
   const wiki = element('div', 'wiki');
+  applyTheme(wiki, config.theme);
   const header = element('header', 'wiki-heading');
   const mark = element('span', 'wiki-mark');
   mark.setAttribute('aria-hidden', 'true');
@@ -243,6 +301,11 @@ export function buildWiki(config, active, includeAll = false) {
   wiki.append(header, layout);
   shell.append(wiki);
   return shell;
+}
+
+export function applyTheme(wiki, theme) {
+  for (const [key, color] of Object.entries(theme)) wiki.style.setProperty('--wiki-' + key, color);
+  wiki.style.setProperty('--wiki-header-text', headerTextFor(theme.header));
 }
 
 function navigatePublished() {
@@ -291,8 +354,9 @@ export function exportHTML(config, css) {
   viewport.name = 'viewport';
   viewport.content = 'width=device-width, initial-scale=1';
   const style = page.createElement('style');
-  style.textContent = css + '\nbody { margin: 0; padding: clamp(0px, 4vw - 12px, 48px); background: #f3f5f9; }';
+  style.textContent = css + '\nbody { margin: 0; padding: clamp(0px, 4vw - 12px, 48px); }';
   page.head.append(viewport, style);
+  page.body.style.backgroundColor = config.theme.background;
   page.body.append(buildWiki(config, config.pages[0].id, true));
   const script = page.createElement('script');
   script.textContent = '(' + navigatePublished.toString() + ')();';
