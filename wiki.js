@@ -1,13 +1,12 @@
-export const tabColors = ['#e8e9b8', '#dce8cc', '#f0d7ce', '#e3d9ec', '#d6e5ed', '#f1dfbe'];
 export const pageLimit = 50;
 
 export function sample() {
   return normalize({
     version: 1,
-    title: '나의 성향글',
+    title: '성향 소개 위키',
     pages: [
-      { id: 'main', name: 'Main', title: '나의 성향글', body: '안녕하세요. 제 성향과 좋아하는 것들을 정리해 두었어요.\n\n## 먼저 읽어 주세요\n- 기본 성향과 교류 방식은 [[Info]]에 적어 두었어요.\n- 불편한 소재와 피하고 싶은 교류 방식은 [[NG]]에서 확인해 주세요.' },
-      { id: 'info', name: 'Info', title: '기본 성향', body: '## 교류\n마음과 멘션으로 천천히 교류하는 편이에요.\n\n## 이야기\n좋아하는 장르와 캐릭터 이야기를 자주 해요.' },
+      { id: 'main', name: 'Main', title: '성향 소개', body: '안녕하세요. 교류 방식과 좋아하는 것들을 정리해 두었어요.\n\n## 기본 성향\n마음과 멘션으로 천천히 교류하는 편이에요. 자세한 소개는 [[Info]]에 있어요.\n\n## 교류 전 확인\n피하고 싶은 소재나 교류 방식은 [[NG]]에 적어 두었어요.\n\n## 관심사\n드림 이야기는 [[Dreams]], 보고 있는 작품은 [[List]]에 정리해요.' },
+      { id: 'info', name: 'Info', title: '기본 성향', facts: '호칭 | 이름\n교류 | 마음, 멘션\n주로 접속하는 시간 | 저녁', body: '## 교류\n마음과 멘션으로 천천히 교류하는 편이에요.\n\n## 이야기\n좋아하는 장르와 캐릭터 이야기를 자주 해요.' },
       { id: 'ng', name: 'NG', title: '피하고 싶은 것', body: '- 캐릭터와 오너를 동일시하는 말\n- 사전 합의 없이 민감한 소재를 보내는 일' },
       { id: 'dreams', name: 'Dreams', title: '드림', body: '드림주, 상대 캐릭터, 관계를 자유롭게 소개해 주세요.' },
       { id: 'list', name: 'List', title: '작품 목록', body: '## 보고 있는 작품\n- 작품 이름\n\n## 볼 예정인 작품\n- 작품 이름' },
@@ -50,13 +49,16 @@ export function normalize(data) {
       throw new Error('작업 파일의 카테고리 주소를 확인해 주세요.');
     }
     ids.add(page.id);
-    return { id: page.id, name: limit(page.name, 35), title: limit(page.title, 100), body: limit(page.body, 30000), image: normalizeImage(page) };
+    return {
+      id: page.id, name: limit(page.name, 35), title: limit(page.title, 100), body: limit(page.body, 30000),
+      facts: limit(page.facts, 2500), image: normalizeImage(page),
+    };
   });
   return { version: 1, title: limit(data.title, 70), pages };
 }
 
 export function pageName(page) {
-  return page.name.trim() || '새 카테고리';
+  return page.name.trim() || '새 문서';
 }
 
 function element(tag, className, text) {
@@ -96,10 +98,11 @@ function appendInline(node, source, pages) {
   node.append(source.slice(offset));
 }
 
-function articleBody(source, pages) {
+function articleBody(page, pages) {
   const content = element('div', 'wiki-content');
+  const headings = [];
   let group;
-  for (const line of source.replace(/\r\n?/g, '\n').split('\n')) {
+  for (const line of page.body.replace(/\r\n?/g, '\n').split('\n')) {
     const heading = /^(#{1,3})\s+(.+)$/.exec(line);
     const bullet = /^\s*(?:([-*])|(\d+)\.)\s+(.+)$/.exec(line);
     if (!line.trim()) {
@@ -107,7 +110,10 @@ function articleBody(source, pages) {
     } else if (heading) {
       group = null;
       const title = element(heading[1].length === 3 ? 'h3' : 'h2');
+      title.id = page.id + '/section-' + (headings.length + 1);
+      title.tabIndex = -1;
       appendInline(title, heading[2], pages);
+      headings.push(title);
       content.append(title);
     } else if (bullet) {
       const tag = bullet[2] ? 'OL' : 'UL';
@@ -129,7 +135,69 @@ function articleBody(source, pages) {
       appendInline(group, line, pages);
     }
   }
-  return content;
+  return { content, headings };
+}
+
+function tableOfContents(headings) {
+  const toc = element('nav', 'wiki-toc');
+  toc.setAttribute('aria-label', '문서 목차');
+  toc.append(element('div', 'wiki-toc-title', '목차'));
+  const list = element('ol');
+  let primary;
+  let children;
+  for (const heading of headings) {
+    const item = element('li');
+    const link = element('a', '', heading.textContent);
+    link.href = '#' + heading.id;
+    item.append(link);
+    if (heading.tagName === 'H3' && primary) {
+      if (!children) {
+        children = element('ol');
+        primary.append(children);
+      }
+      children.append(item);
+    } else {
+      list.append(item);
+      primary = heading.tagName === 'H2' ? item : null;
+      children = null;
+    }
+  }
+  toc.append(list);
+  return toc;
+}
+
+function wikiPhoto(image, lazy) {
+  if (!image.layout || !image.src) return null;
+  const photo = element('img', 'wiki-image wiki-' + image.layout);
+  photo.src = image.src;
+  photo.alt = image.alt;
+  photo.decoding = 'async';
+  photo.loading = lazy ? 'lazy' : 'eager';
+  photo.referrerPolicy = 'no-referrer';
+  return photo;
+}
+
+function wikiInfobox(page, photo, pages) {
+  const list = element('dl', 'wiki-facts');
+  for (const line of page.facts.split(/\r?\n/)) {
+    const index = line.indexOf('|');
+    if (index < 1) continue;
+    const label = line.slice(0, index).trim();
+    const value = line.slice(index + 1).trim();
+    if (!label || !value) continue;
+    const row = element('div');
+    const detail = element('dd');
+    appendInline(detail, value, pages);
+    row.append(element('dt', '', label), detail);
+    list.append(row);
+  }
+  if (!photo && !list.children.length) return null;
+  const info = element('aside', 'wiki-infobox');
+  info.setAttribute('aria-label', '기본 정보');
+  info.append(element('h2', '', '기본 정보'));
+  if (photo) info.append(photo);
+  if (list.children.length) info.append(list);
+  return info;
 }
 
 export function buildWiki(config, active, includeAll = false) {
@@ -140,33 +208,33 @@ export function buildWiki(config, active, includeAll = false) {
   mark.setAttribute('aria-hidden', 'true');
   header.append(mark, element('span', '', config.title.trim() || '나의 성향글'));
   const layout = element('div', 'wiki-layout');
-  const tabs = element('nav', 'wiki-tabs');
-  tabs.setAttribute('aria-label', '성향글 카테고리');
+  const tabs = element('nav', 'wiki-pages');
+  tabs.setAttribute('aria-label', '문서 목록');
+  const links = element('div', 'wiki-pages-list');
+  tabs.append(element('div', 'wiki-pages-title', '문서'), links);
   const paper = element(includeAll ? 'main' : 'div', 'wiki-paper');
 
-  config.pages.forEach((page, index) => {
+  config.pages.forEach((page) => {
     const label = pageName(page);
-    const tab = element('a', 'wiki-tab', label);
+    const tab = element('a', 'wiki-page-link', label);
     tab.href = '#' + page.id;
-    tab.style.setProperty('--tab', tabColors[index % tabColors.length]);
     if (page.id === active) tab.setAttribute('aria-current', 'page');
-    tabs.append(tab);
+    links.append(tab);
 
     if (page.id === active || includeAll) {
       const article = element('article', 'wiki-article');
       article.dataset.page = page.id;
       article.hidden = page.id !== active;
       article.append(element('h1', '', page.title.trim() || label));
-      if (page.image.layout && page.image.src) {
-        const photo = element('img', 'wiki-image wiki-' + page.image.layout);
-        photo.src = page.image.src;
-        photo.alt = page.image.alt;
-        photo.decoding = 'async';
-        photo.loading = includeAll ? 'lazy' : 'eager';
-        photo.referrerPolicy = 'no-referrer';
-        article.append(photo);
-      }
-      article.append(articleBody(page.body, config.pages));
+      const photo = wikiPhoto(page.image, includeAll);
+      if (photo && page.image.layout === 'cover') article.append(photo);
+      const { content, headings } = articleBody(page, config.pages);
+      const info = wikiInfobox(page, page.image.layout === 'profile' ? photo : null, config.pages);
+      const body = element('div', 'wiki-article-body');
+      if (info) body.append(info);
+      if (headings.length) headings[0].before(tableOfContents(headings));
+      body.append(content);
+      article.append(body);
       paper.append(article);
     }
   });
@@ -179,16 +247,19 @@ export function buildWiki(config, active, includeAll = false) {
 
 function navigatePublished() {
   const articles = [...document.querySelectorAll('[data-page]')];
-  const tabs = [...document.querySelectorAll('.wiki-tab')];
+  const tabs = [...document.querySelectorAll('.wiki-page-link')];
   const title = document.title;
 
+  let previous;
   function update() {
-    const active = articles.find((article) => '#' + article.dataset.page === location.hash) || articles[0];
+    const fragment = location.hash.slice(1);
+    const [pageId] = fragment.split('/');
+    const active = articles.find((article) => article.dataset.page === pageId) || articles[0];
     for (const article of articles) article.hidden = article !== active;
     for (const tab of tabs) {
       if (tab.hash === '#' + active.dataset.page) {
         tab.setAttribute('aria-current', 'page');
-        if (tab.parentElement.scrollWidth > tab.parentElement.clientWidth || tab.parentElement.scrollHeight > tab.parentElement.clientHeight) {
+        if (active !== previous && tab.parentElement.scrollWidth > tab.parentElement.clientWidth) {
           tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
         }
       } else {
@@ -196,6 +267,14 @@ function navigatePublished() {
       }
     }
     document.title = active === articles[0] ? title : active.querySelector('h1').textContent + ' · ' + title;
+    const section = document.getElementById(fragment);
+    if (section) {
+      section.focus({ preventScroll: true });
+      section.scrollIntoView({ block: 'start' });
+    } else if (previous && previous !== active) {
+      window.scrollTo(0, 0);
+    }
+    previous = active;
   }
 
   window.addEventListener('hashchange', update);
@@ -212,7 +291,7 @@ export function exportHTML(config, css) {
   viewport.name = 'viewport';
   viewport.content = 'width=device-width, initial-scale=1';
   const style = page.createElement('style');
-  style.textContent = css + '\nbody { margin: 0; padding: clamp(14px, 7vw, 90px) clamp(12px, 6vw, 90px); background: radial-gradient(#828d7048 .7px, transparent .7px) 2px 2px / 15px 15px, #e9ede1; }';
+  style.textContent = css + '\nbody { margin: 0; padding: clamp(0px, 4vw - 12px, 48px); background: #f3f5f9; }';
   page.head.append(viewport, style);
   page.body.append(buildWiki(config, config.pages[0].id, true));
   const script = page.createElement('script');

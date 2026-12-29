@@ -1,4 +1,4 @@
-import { buildWiki, exportHTML, normalize, pageLimit, pageName, safeImageUrl, sample, tabColors } from './wiki.js';
+import { buildWiki, exportHTML, normalize, pageLimit, pageName, safeImageUrl, sample } from './wiki.js?v=2';
 
 const key = 'mint-profile:wiki-draft:v1';
 const get = (id) => document.getElementById(id);
@@ -8,12 +8,12 @@ const message = get('message');
 const dialog = get('publish-dialog');
 const send = get('send');
 const publishError = get('publish-error');
-const fields = ['page-name', 'article-title', 'body'];
+const fields = { name: 'page-name', title: 'article-title', body: 'body', facts: 'facts' };
 let config = sample();
 let active;
 let noticeTimer;
 
-const cssAsset = fetch(new URL('./wiki.css', import.meta.url)).then((response) => {
+const cssAsset = fetch(new URL('./wiki.css?v=2', import.meta.url)).then((response) => {
   if (!response.ok) throw new Error('스타일 파일을 불러오지 못했어요.');
   return response.text();
 }).catch(() => '');
@@ -44,11 +44,11 @@ function persist() {
 }
 
 function renderPreview(reveal = false, focusTab = false) {
-  const previous = preview.querySelector('.wiki-tabs');
+  const previous = preview.querySelector('.wiki-pages-list');
   const top = previous?.scrollTop || 0;
   const left = previous?.scrollLeft || 0;
   preview.replaceChildren(buildWiki(config, active));
-  const tabs = preview.querySelector('.wiki-tabs');
+  const tabs = preview.querySelector('.wiki-pages-list');
   tabs.scrollTop = top;
   tabs.scrollLeft = left;
   const current = tabs.querySelector('[aria-current]');
@@ -69,13 +69,9 @@ function renderList() {
     pick.type = 'button';
     pick.className = 'pick';
     if (page.id === active) pick.setAttribute('aria-current', 'true');
-    const swatch = document.createElement('span');
-    swatch.className = 'swatch';
-    swatch.style.setProperty('--swatch', tabColors[index % tabColors.length]);
-    swatch.setAttribute('aria-hidden', 'true');
     const label = document.createElement('span');
     label.textContent = pageName(page);
-    pick.append(swatch, label);
+    pick.append(label);
     pick.onclick = () => select(page.id, true);
     row.append(pick);
 
@@ -127,7 +123,8 @@ function select(id, focusList = false, focusTab = false) {
   const page = config.pages.find((item) => item.id === id);
   if (!page) return;
   active = id;
-  [page.name, page.title, page.body].forEach((value, index) => { get(fields[index]).value = value; });
+  for (const [property, id] of Object.entries(fields)) get(id).value = page[property];
+  get('facts-panel').open = page.id === 'info' || Boolean(page.facts);
   renderImageFields();
   renderList();
   renderPreview(true, focusTab);
@@ -140,18 +137,18 @@ get('site-title').oninput = (event) => {
   renderPreview();
 };
 
-['name', 'title', 'body'].forEach((property, index) => {
-  get(fields[index]).oninput = (event) => {
+for (const [property, id] of Object.entries(fields)) {
+  get(id).oninput = (event) => {
     selectedPage()[property] = event.currentTarget.value;
     persist();
     if (property === 'name') renderList();
     renderPreview();
   };
-});
+}
 
 get('add').onclick = () => {
   const page = {
-    id: 'page-' + crypto.randomUUID(), name: '새 카테고리', title: '', body: '',
+    id: 'page-' + crypto.randomUUID(), name: '새 문서', title: '', body: '', facts: '',
     image: { layout: '', src: '', alt: '' },
   };
   config.pages.push(page);
@@ -163,7 +160,7 @@ get('add').onclick = () => {
 
 get('remove').onclick = () => {
   const index = config.pages.findIndex((page) => page.id === active);
-  if (config.pages.length <= 1 || !confirm(pageName(config.pages[index]) + ' 카테고리를 삭제할까요?')) return;
+  if (config.pages.length <= 1 || !confirm(pageName(config.pages[index]) + ' 문서를 삭제할까요?')) return;
   config.pages.splice(index, 1);
   persist();
   select(config.pages[Math.min(index, config.pages.length - 1)].id, true);
@@ -244,7 +241,14 @@ preview.addEventListener('click', (event) => {
   const link = event.target.closest('a[href^="#"]');
   if (!link) return;
   event.preventDefault();
-  select(link.hash.slice(1), false, true);
+  const fragment = link.hash.slice(1);
+  const section = document.getElementById(fragment);
+  if (section && preview.contains(section)) {
+    section.focus({ preventScroll: true });
+    section.scrollIntoView({ block: 'start' });
+  } else {
+    select(fragment, false, true);
+  }
 });
 
 get('format-help').onclick = () => {
